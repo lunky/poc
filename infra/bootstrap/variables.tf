@@ -14,6 +14,27 @@ variable "aws_profile" {
   default     = "xlsx-sum-dev"
 }
 
+variable "domain_name" {
+  description = "Address of the app, for example app.example.com. Set it in terraform.tfvars."
+  type        = string
+}
+
+variable "parent_domain" {
+  description = "Existing Route 53 domain that domain_name sits under, for example example.com."
+  type        = string
+}
+
+variable "parent_dns_account_id" {
+  description = "AWS account that holds the parent domain's hosted zone."
+  type        = string
+}
+
+variable "parent_dns_profile" {
+  description = "Local AWS CLI profile for the parent domain's account."
+  type        = string
+  default     = "default"
+}
+
 variable "region" {
   type    = string
   default = "ca-central-1"

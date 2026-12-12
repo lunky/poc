@@ -16,13 +16,15 @@ const string TooLarge = "That file is too large. The limit is 10 MB.";
 var builder = WebApplication.CreateBuilder(args);
 
 builder.Services.AddSingleton<SingleUser>();
-builder.Services.AddAntiforgery();
+// Cookies are marked Secure whenever the request is HTTPS. In AWS the load balancer terminates HTTPS, and
+// ASPNETCORE_FORWARDEDHEADERS_ENABLED makes the app trust its X-Forwarded-Proto header.
+builder.Services.AddAntiforgery(o => o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest);
 builder.Services.AddAuthorization();
-// POC shortcut: the site is plain HTTP, so the cookie isn't marked Secure unless the request was HTTPS.
 builder.Services.AddAuthentication(CookieAuthenticationDefaults.AuthenticationScheme)
     .AddCookie(o =>
     {
         o.LoginPath = "/login";
+        o.Cookie.SecurePolicy = CookieSecurePolicy.SameAsRequest;
         o.ExpireTimeSpan = TimeSpan.FromHours(8);
     });
 // Return 400 for a bad form in Development too, instead of throwing.

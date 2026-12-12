@@ -108,6 +108,43 @@ data "aws_iam_policy_document" "apply" {
     }
   }
 
+  # HTTPS certificate. Broader than production should be: covers every certificate in the region.
+  statement {
+    sid = "Certificates"
+    actions = [
+      "acm:AddTagsToCertificate",
+      "acm:DeleteCertificate",
+      "acm:DescribeCertificate",
+      "acm:ListTagsForCertificate",
+      "acm:RemoveTagsFromCertificate",
+      "acm:RequestCertificate",
+    ]
+    resources = ["*"]
+
+    condition {
+      test     = "StringEquals"
+      variable = "aws:RequestedRegion"
+      values   = [var.region]
+    }
+  }
+
+  statement {
+    sid       = "DnsFind"
+    actions   = ["route53:GetChange", "route53:ListHostedZones", "route53:ListHostedZonesByName"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid = "DnsRecords"
+    actions = [
+      "route53:ChangeResourceRecordSets",
+      "route53:GetHostedZone",
+      "route53:ListResourceRecordSets",
+      "route53:ListTagsForResource",
+    ]
+    resources = [aws_route53_zone.app.arn]
+  }
+
   statement {
     sid       = "LogsDescribe"
     actions   = ["logs:DescribeLogGroups"]

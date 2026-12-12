@@ -29,7 +29,8 @@ This is a POC. Where we take a shortcut a real system wouldn't, call it out in a
 | Auth | ASP.NET Core **cookie authentication**, single user, **no database**. Username and a password hash (made with `PasswordHasher<T>` from `Microsoft.Extensions.Identity.Core`) are read from configuration. In AWS they come from SSM Parameter Store `SecureString`s injected into the ECS task as secrets. |
 | Container | `dotnet publish /t:PublishContainer` — no Dockerfile |
 | Registry | ECR, images tagged with the git commit SHA |
-| Hosting | ECS on **Fargate**, `desired_count = 1`, behind an **ALB**, plain HTTP |
+| Hosting | ECS on **Fargate**, `desired_count = 1`, behind an **ALB**. HTTPS on 443 only, ending at the ALB; plain HTTP on 8080 from the ALB to the task |
+| Domain | Own Route 53 zone for the app's name in the project account, delegated by one NS record from the owner's existing domain. ACM certificate. The name is passed in as a variable |
 | Network | New VPC, 2 AZs, **public subnets only**, tasks get public IPs; task security group only accepts traffic from the ALB's security group. No NAT gateway. |
 | IaC | Terraform. Remote state in S3 with S3 native locking (`use_lockfile = true`) — no DynamoDB |
 | AWS account | A dedicated account, `xlsx-sum-dev`, in the owner's AWS Organization. Sign-in through IAM Identity Center with the CLI profile `xlsx-sum-dev` |
@@ -80,7 +81,8 @@ This is a POC. Where we take a shortcut a real system wouldn't, call it out in a
 - **ECR repository** for the app (here, not in `infra/app`, so the first image can be pushed before the ECS service exists). Lifecycle rule keeping the last ~10 images.
 - **GitHub OIDC provider** (`token.actions.githubusercontent.com`).
 - **Plan role** — trust: `repo:lunky@1747884/poc@1494070049:pull_request`. Permissions: AWS-managed `ReadOnlyAccess`, plus read on the state bucket and write/delete on the `*.tflock` lock object. Denied `ssm:GetParameter*`, so pull requests can't read the app's credentials.
-- **Apply role** — trust: `repo:lunky@1747884/poc@1494070049:ref:refs/heads/main`. Permissions: what `infra/app` needs (EC2/VPC, ELB, ECS, ECR push, CloudWatch Logs, IAM for the task roles incl. `iam:PassRole`), plus state bucket read/write. No SSM read: Terraform refers to the parameters by ARN and never reads their values. Broad-but-scoped is acceptable for a POC; note where it's broader than production would be.
+- **Apply role** — trust: `repo:lunky@1747884/poc@1494070049:ref:refs/heads/main`. Permissions: what `infra/app` needs (EC2/VPC, ELB, ECS, ECR push, CloudWatch Logs, IAM for the task roles incl. `iam:PassRole`), plus state bucket read/write. No SSM read: Terraform refers to the parameters by ARN and never reads their values. Also ACM, and DNS records in the app's own zone. Broad-but-scoped is acceptable for a POC; note where it's broader than production would be.
+- **DNS zone** for the app's name, plus the NS record delegating it from the parent domain (a second provider, used only for that record).
 - Outputs: state bucket name, ECR repository URL, plan role ARN, apply role ARN.
 
 Note: the repo uses GitHub's immutable OIDC subject format (default for repos created since July 15, 2026), so `sub` includes the numeric owner and repo IDs. Check with `gh api repos/lunky/poc/actions/oidc/customization/sub`.
@@ -102,15 +104,16 @@ aws ssm put-parameter --region ca-central-1 --name /xlsx-sum/dev/auth/password-h
 `infra/app/` uses the S3 backend from slice 2. It creates:
 
 - VPC, 2 public subnets across 2 AZs, internet gateway, route table.
-- ALB + listener on port 80 + target group (`ip` target type, health check `/health`).
-- Security groups: ALB open on 80 to the internet; tasks accept the app port only from the ALB SG.
+- ACM certificate (DNS-validated) and an alias record for the app's name.
+- ALB + HTTPS listener on port 443 + target group (`ip` target type, health check `/health`).
+- Security groups: ALB open on 443 to the internet; tasks accept the app port only from the ALB SG.
 - ECS cluster, task definition (image = `<ecr_url>:<var.image_tag>`, secrets from the two SSM parameters, logs to a CloudWatch log group with short retention), Fargate service with `desired_count = 1`, public IP assigned.
 - Task execution role with permission to pull from ECR, write logs, and read those two SSM parameters (and decrypt them).
-- Output: ALB DNS name.
+- Outputs: site URL, ALB DNS name.
 
 For this slice I push one image by hand (`docker push` to ECR, tagged with the current commit SHA) and run `terraform apply -var image_tag=<sha>` myself.
 
-- **Done when:** the ALB URL shows the login page, I can log in, upload a sheet and get the right total.
+- **Done when:** the site URL shows the login page, I can log in, upload a sheet and get the right total.
 
 ### Slice 4 — Pipelines
 
@@ -127,7 +130,7 @@ Repo **variables** (not secrets — none of these are secret): `AWS_REGION`, `AW
 2. Assume the **apply** role via OIDC.
 3. Build the image with `PublishContainer`, tag with the commit SHA, push to ECR.
 4. `terraform apply -auto-approve -var image_tag=${{ github.sha }}` for `infra/app`.
-5. `aws ecs wait services-stable`, then smoke-test `GET http://<alb>/health`.
+5. `aws ecs wait services-stable`, then smoke-test `GET https://<domain>/health`.
 6. Use a `concurrency` group so two deploys never run at once.
 
 Workflows need `permissions: id-token: write, contents: read` (plus `pull-requests: write` if commenting on PRs).
@@ -136,13 +139,13 @@ Workflows need `permissions: id-token: write, contents: read` (plus `pull-reques
 
 ### Slice 5 — End-to-end proof
 
-Make a small visible change (e.g. page heading), open a PR, see build/test/plan pass, merge, watch the deploy, and see the change at the ALB URL.
+Make a small visible change (e.g. page heading), open a PR, see build/test/plan pass, merge, watch the deploy, and see the change at the site URL.
 
 - **Done when:** that change is live, deployed only by the pipeline.
 
 ## Out of scope (mention in README, don't build)
 
-Database and migrations · multi-user / user management · HTTPS, domain and certificate · more than one environment · per-PR preview environments · private subnets and NAT · autoscaling and multiple tasks (with more than one task, ASP.NET Data Protection keys would need to be shared, or users get logged out) · WAF · monitoring and alerting beyond CloudWatch logs · tighter least-privilege IAM.
+Database and migrations · multi-user / user management · more than one environment · per-PR preview environments · private subnets and NAT · autoscaling and multiple tasks (with more than one task, ASP.NET Data Protection keys would need to be shared, or users get logged out) · WAF · monitoring and alerting beyond CloudWatch logs · tighter least-privilege IAM.
 
 ## Teardown (README)
 

@@ -51,11 +51,14 @@ aws sso login --profile xlsx-sum-dev                   # add --use-device-code o
 ```
 
 `infra/bootstrap` creates what the pipeline needs before it can run: the Terraform state bucket, the ECR
-repository, GitHub's OIDC provider, and the pipeline's plan and apply roles.
+repository, GitHub's OIDC provider, the pipeline's plan and apply roles, and a DNS zone for the app's name.
+
+The app's name is a subdomain of a domain in another AWS account. Bootstrap adds one NS record there, using
+a second CLI profile (`default` unless you set `parent_dns_profile`). Nothing else in that account is touched.
 
 ```bash
 cd infra/bootstrap
-cp terraform.tfvars.example terraform.tfvars           # then fill in the account ID
+cp terraform.tfvars.example terraform.tfvars           # then fill in the values
 terraform init
 terraform apply
 ```
@@ -72,16 +75,39 @@ aws ssm put-parameter --region ca-central-1 --name /xlsx-sum/dev/auth/username  
 aws ssm put-parameter --region ca-central-1 --name /xlsx-sum/dev/auth/password-hash --type SecureString --value '<hash>'
 ```
 
+## Deploy by hand
+
+`infra/app` creates the network, load balancer, certificate and ECS service. The pipeline normally runs this;
+by hand it is:
+
+```bash
+export AWS_PROFILE=xlsx-sum-dev
+SHA=$(git rev-parse HEAD)                              # commit first, so the tag matches the code
+REPO=$(terraform -chdir=infra/bootstrap output -raw ecr_repository_url)
+BUCKET=$(terraform -chdir=infra/bootstrap output -raw state_bucket)
+
+dotnet publish src/XlsxSum /t:PublishContainer -p:ContainerImageTag=$SHA
+aws ecr get-login-password --region ca-central-1 | docker login --username AWS --password-stdin ${REPO%%/*}
+docker tag xlsx-sum:$SHA $REPO:$SHA
+docker push $REPO:$SHA
+
+cd infra/app
+cp terraform.tfvars.example terraform.tfvars           # first time only, then fill in the values
+terraform init -backend-config="bucket=$BUCKET"
+terraform apply -var image_tag=$SHA
+```
+
 ## Teardown
 
-1. `terraform destroy` in `infra/app`. Do this first: the load balancer costs money while it exists.
+1. `terraform destroy -var image_tag=none` in `infra/app`. Do this first: the load balancer costs money while it exists.
 2. Empty the ECR repository and the state bucket, including old object versions, then `terraform destroy` in `infra/bootstrap`.
 3. Delete the two SSM parameters.
 4. Optionally, close the `xlsx-sum-dev` account from the AWS Organizations console.
 
 ## Not done / would do next
 
-- **HTTPS**, a domain and a certificate. Until then passwords cross the network unencrypted, so use a throwaway one.
+- **Redirecting HTTP to HTTPS.** Port 80 is closed, so an `http://` address fails instead of redirecting.
+- **Encryption between the load balancer and the app.** HTTPS ends at the load balancer; the last hop is plain HTTP inside the VPC.
 - **Database, migrations, multiple users** and user management.
 - **Login rate limiting** or lockout.
 - **Persisted Data Protection keys.** They live in the container, so every deploy or restart signs users out. Running more than one task would also need them shared.
