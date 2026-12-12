@@ -1,0 +1,8 @@
+<Solution>
+  <Folder Name="/src/">
+    <Project Path="src/XlsxSum/XlsxSum.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/XlsxSum.Tests/XlsxSum.Tests.csproj" />
+  </Folder>
+</Solution>
