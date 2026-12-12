@@ -5,6 +5,25 @@ environment, deployed by a pipeline from a GitHub PR? See [BRIEF.md](BRIEF.md) f
 
 The app is deliberately trivial: sign in, upload an `.xlsx` file, pick a column, get its sum.
 
+## Results
+
+How fast can we get from a problem statement to an app in a fresh AWS environment, deployed by a pipeline?
+**Under three hours**, on 2026-12-12. Times count from creating the empty GitHub repo and come from git, GitHub
+and AWS records:
+
+| Milestone | Elapsed |
+|---|---|
+| App working locally, with tests | 0h 46m |
+| New AWS account created | 1h 04m |
+| State bucket, ECR and pipeline roles in place | 1h 45m |
+| App live over HTTPS, deployed by hand | 2h 30m |
+| First deploy by the pipeline finished | 2h 48m |
+
+That is wall-clock time, including reviews, approvals and setting up the AWS account and sign-in. From then on:
+
+- Pull request checks and plan: about 1 minute.
+- Merge to the new version starting up: about 2 minutes. The whole deploy run takes about 4.
+
 ## Run locally
 
 Needs the .NET 11 SDK.

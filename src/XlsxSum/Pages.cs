@@ -19,13 +19,13 @@ public static class Pages
             """, error is null ? 200 : 401);
 
     public static IResult Upload(AntiforgeryTokenSet token, string column = "A") =>
-        Page("Sum a column", UploadBody(token, column));
+        Page("Demo Successful!", UploadBody(token, column));
 
     public static IResult UploadError(AntiforgeryTokenSet token, string error, string column = "A", int status = 400) =>
-        Page("Sum a column", Error(error) + UploadBody(token, column), status);
+        Page("Demo Successful!", Error(error) + UploadBody(token, column), status);
 
     public static IResult Result(AntiforgeryTokenSet token, string fileName, string column, ColumnSum sum) =>
-        Page("Sum a column", $"""
+        Page("Demo Successful!", $"""
             <p class="result" role="status">
               Column {E(column)} of {E(fileName)}:
               <strong>{E(FormatTotal(sum.Total))}</strong>
