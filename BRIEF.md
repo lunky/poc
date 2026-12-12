@@ -32,6 +32,7 @@ This is a POC. Where we take a shortcut a real system wouldn't, call it out in a
 | Hosting | ECS on **Fargate**, `desired_count = 1`, behind an **ALB**, plain HTTP |
 | Network | New VPC, 2 AZs, **public subnets only**, tasks get public IPs; task security group only accepts traffic from the ALB's security group. No NAT gateway. |
 | IaC | Terraform. Remote state in S3 with S3 native locking (`use_lockfile = true`) — no DynamoDB |
+| AWS account | A dedicated account, `xlsx-sum-dev`, in the owner's AWS Organization. Sign-in through IAM Identity Center with the CLI profile `xlsx-sum-dev` |
 | Region | `ca-central-1` |
 | CI/CD | GitHub Actions, authenticating to AWS via **OIDC** (no stored AWS keys) |
 | Deploy mechanism | Pipeline runs `terraform apply -var image_tag=<sha>` — one path for infrastructure and releases |
@@ -78,8 +79,8 @@ This is a POC. Where we take a shortcut a real system wouldn't, call it out in a
 - **S3 state bucket** — versioning on, encryption on, all public access blocked.
 - **ECR repository** for the app (here, not in `infra/app`, so the first image can be pushed before the ECS service exists). Lifecycle rule keeping the last ~10 images.
 - **GitHub OIDC provider** (`token.actions.githubusercontent.com`).
-- **Plan role** — trust: `repo:lunky@1747884/poc@1494070049:pull_request`. Permissions: AWS-managed `ReadOnlyAccess`, plus read on the state bucket and write/delete on the `*.tflock` lock object.
-- **Apply role** — trust: `repo:lunky@1747884/poc@1494070049:ref:refs/heads/main`. Permissions: what `infra/app` needs (EC2/VPC, ELB, ECS, ECR push, CloudWatch Logs, IAM for the task roles incl. `iam:PassRole`, SSM read), plus state bucket read/write. Broad-but-scoped is acceptable for a POC; note where it's broader than production would be.
+- **Plan role** — trust: `repo:lunky@1747884/poc@1494070049:pull_request`. Permissions: AWS-managed `ReadOnlyAccess`, plus read on the state bucket and write/delete on the `*.tflock` lock object. Denied `ssm:GetParameter*`, so pull requests can't read the app's credentials.
+- **Apply role** — trust: `repo:lunky@1747884/poc@1494070049:ref:refs/heads/main`. Permissions: what `infra/app` needs (EC2/VPC, ELB, ECS, ECR push, CloudWatch Logs, IAM for the task roles incl. `iam:PassRole`), plus state bucket read/write. No SSM read: Terraform refers to the parameters by ARN and never reads their values. Broad-but-scoped is acceptable for a POC; note where it's broader than production would be.
 - Outputs: state bucket name, ECR repository URL, plan role ARN, apply role ARN.
 
 Note: the repo uses GitHub's immutable OIDC subject format (default for repos created since July 15, 2026), so `sub` includes the numeric owner and repo IDs. Check with `gh api repos/lunky/poc/actions/oidc/customization/sub`.
@@ -89,6 +90,7 @@ Gotcha to respect: if a workflow job uses a GitHub `environment:`, the OIDC `sub
 **Manual steps** (list them in the README; I run them, not Terraform):
 
 ```bash
+export AWS_PROFILE=xlsx-sum-dev
 aws ssm put-parameter --region ca-central-1 --name /xlsx-sum/dev/auth/username      --type SecureString --value '<username>'
 aws ssm put-parameter --region ca-central-1 --name /xlsx-sum/dev/auth/password-hash --type SecureString --value '<hash from slice 1>'
 ```
@@ -147,3 +149,4 @@ Database and migrations · multi-user / user management · HTTPS, domain and cer
 1. `terraform destroy` in `infra/app` (the ALB costs money while it exists).
 2. Empty the ECR repository and the state bucket (including object versions), then `terraform destroy` in `infra/bootstrap`.
 3. Delete the two SSM parameters.
+4. Optionally, close the `xlsx-sum-dev` AWS account.

@@ -492,3 +492,4 @@ $RECYCLE.BIN/
 *.tfstate.*
 *.tfplan
 crash.log
+*.tfvars

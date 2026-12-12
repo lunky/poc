@@ -41,6 +41,44 @@ Numeric cells in the chosen column of the **first** worksheet. Text (including n
 text), dates, booleans, errors and blanks are skipped. Formula cells use the result saved in the
 file, so a formula that was never calculated by Excel is skipped too.
 
+## AWS setup (once, by hand)
+
+The project has its own AWS account, `xlsx-sum-dev`, so its permissions, costs and resources are separate
+from everything else. You sign in through IAM Identity Center:
+
+```bash
+aws sso login --profile xlsx-sum-dev                   # add --use-device-code on a remote machine
+```
+
+`infra/bootstrap` creates what the pipeline needs before it can run: the Terraform state bucket, the ECR
+repository, GitHub's OIDC provider, and the pipeline's plan and apply roles.
+
+```bash
+cd infra/bootstrap
+cp terraform.tfvars.example terraform.tfvars           # then fill in the account ID
+terraform init
+terraform apply
+```
+
+Its state is a **local file**, `infra/bootstrap/terraform.tfstate`, which git ignores. Keep it: without it,
+Terraform no longer knows about these resources and they would have to be imported or deleted by hand.
+
+Then create the app's credentials. They are kept out of Terraform and its state:
+
+```bash
+export AWS_PROFILE=xlsx-sum-dev
+dotnet run --project src/XlsxSum -- hash-password      # prompts, then prints a hash
+aws ssm put-parameter --region ca-central-1 --name /xlsx-sum/dev/auth/username      --type SecureString --value '<username>'
+aws ssm put-parameter --region ca-central-1 --name /xlsx-sum/dev/auth/password-hash --type SecureString --value '<hash>'
+```
+
+## Teardown
+
+1. `terraform destroy` in `infra/app`. Do this first: the load balancer costs money while it exists.
+2. Empty the ECR repository and the state bucket, including old object versions, then `terraform destroy` in `infra/bootstrap`.
+3. Delete the two SSM parameters.
+4. Optionally, close the `xlsx-sum-dev` account from the AWS Organizations console.
+
 ## Not done / would do next
 
 - **HTTPS**, a domain and a certificate. Until then passwords cross the network unencrypted, so use a throwaway one.
@@ -51,4 +89,4 @@ file, so a formula that was never calculated by Excel is skipped too.
 - **More environments**, and per-PR preview environments.
 - **Private subnets and NAT**, autoscaling, multiple tasks, and a WAF.
 - **Monitoring and alerting** beyond CloudWatch logs.
-- **Tighter least-privilege IAM** for the pipeline roles.
+- **Tighter least-privilege IAM** for the pipeline roles. Comments in `infra/bootstrap` mark where they are broader than production should be.
