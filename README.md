@@ -75,6 +75,26 @@ aws ssm put-parameter --region ca-central-1 --name /xlsx-sum/dev/auth/username  
 aws ssm put-parameter --region ca-central-1 --name /xlsx-sum/dev/auth/password-hash --type SecureString --value '<hash>'
 ```
 
+## Pipelines
+
+- **Pull request** (`.github/workflows/pr.yml`): builds, tests, checks the Terraform, then posts the
+  `terraform plan` for `infra/app` as a comment. Pull requests from forks stop before the plan, because they
+  get no AWS access.
+- **Merge to `main`** (`.github/workflows/deploy.yml`): tests, pushes an image tagged with the commit SHA, runs
+  `terraform apply`, then checks that the new version is the one running.
+
+Both sign in to AWS through OIDC, so no AWS keys are stored in GitHub. `infra/bootstrap` is never run by the
+pipeline. The workflows read these repository **variables**. None are secret, but in a public repo they show up
+in workflow logs:
+
+| Variable | Value |
+|---|---|
+| `AWS_ACCOUNT_ID` | The account ID |
+| `AWS_REGION` | `ca-central-1` |
+| `AWS_PLAN_ROLE_ARN`, `AWS_APPLY_ROLE_ARN`, `ECR_REPOSITORY_URL` | Outputs of `infra/bootstrap` |
+| `TF_STATE_BUCKET` | The `state_bucket` output of `infra/bootstrap` |
+| `DOMAIN_NAME` | The app's address, without `https://` |
+
 ## Deploy by hand
 
 `infra/app` creates the network, load balancer, certificate and ECS service. The pipeline normally runs this;
