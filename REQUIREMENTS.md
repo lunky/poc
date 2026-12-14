@@ -35,9 +35,9 @@ Answer these first. Each "yes" adds a group from section 3.
 | ID | Requirement | Why | Status | Reference, or what is missing |
 |---|---|---|---|---|
 | A1 | Build and tests pass on every pull request, and again before deploy | `main` deploys straight away | Proven | `pr.yml`, `deploy.yml` |
-| A2 | Failing checks block the merge | Otherwise A1 is only advice | Untested | `main` has no branch protection |
+| A2 | Failing checks block the merge | Otherwise A1 is only advice | Partial | Branch protection on `main` requires `checks` and `plan`, including for admins, but has never had to block a failure. It is a repo setting, so each new repo needs it |
 | A3 | Code is linted and format-checked | Reviews can focus on behaviour | Proven | `.editorconfig`, `Directory.Build.props`, `pr.yml` |
-| A4 | Dependencies and images are scanned, and someone acts on the results | Most known vulnerabilities arrive in packages | Partial | `dependabot.yml` proposes updates. ECR scans images on push, but nothing reads the results |
+| A4 | Dependencies and images are scanned, and someone acts on the results | Most known vulnerabilities arrive in packages | Partial | `dependabot.yml` proposes updates, and Dependabot alerts and security updates are on. Those two are repo settings, so each new repo needs them. ECR scans images on push, but nothing reads the results |
 | A5 | Secrets can't be committed unnoticed | A pushed secret has to be treated as leaked | Partial | GitHub secret scanning and push protection are on. They are repo settings, so each new repo needs checking |
 | A6 | Infrastructure changes are shown on the pull request | Reviewers see what will be changed or destroyed | Proven | `plan` job in `pr.yml` |
 
@@ -168,11 +168,11 @@ policy must change with it.
 Details are in the [README](README.md).
 
 1. Create the AWS account and a CLI sign-in for it.
-2. Create the GitHub repo. Turn on branch protection and secret scanning.
+2. Create the GitHub repo. Turn on secret scanning, and Dependabot alerts and security updates.
 3. Apply `infra/bootstrap` by hand, **back up its state**, and click the link in the email AWS sends to confirm alerts.
 4. Create the app's secrets in SSM.
 5. Set the GitHub repository variables from the bootstrap outputs.
-6. Open a pull request, check the plan, and merge to deploy.
+6. Open a pull request. Once its checks have run, protect `main` and require them. Check the plan, and merge to deploy.
 
 Step 6 creating everything from nothing is itself untested: here, `infra/app` was first applied by hand.
 
