@@ -88,7 +88,8 @@ jobs:
       - run: terraform init -backend-config="bucket=$TF_STATE_BUCKET"
 
       # The image tag differs for every commit, so the plan always replaces the task definition.
-      - run: terraform plan -lock-timeout=10m -out=app.tfplan
+      # No lock: a plan only reads the state, and pull requests opened together would compete for it.
+      - run: terraform plan -lock=false -out=app.tfplan
 
       - name: Post the plan on the pull request
         env:

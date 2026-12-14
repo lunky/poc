@@ -1,21 +1,25 @@
-# Dependabot reads this from main only. Minor and patch updates are grouped into one pull request per
-# entry; major versions get their own. The cooldown avoids taking a release on the day it comes out.
+# Dependabot reads this from main only. Routine updates are monthly and grouped, to keep the noise down;
+# other major versions get their own pull request. Security fixes are a repo setting and don't wait for
+# this schedule. The cooldown avoids taking a release on the day it comes out.
 version: 2
 updates:
   - package-ecosystem: nuget
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     cooldown:
       default-days: 7
     groups:
+      # Majors too: these never ship, so passing tests are enough to trust an update.
+      test-tools:
+        patterns: ["xunit*", "Microsoft.NET.Test.Sdk", "Microsoft.AspNetCore.Mvc.Testing"]
       nuget:
         update-types: [minor, patch]
 
   - package-ecosystem: github-actions
     directory: /
     schedule:
-      interval: weekly
+      interval: monthly
     cooldown:
       default-days: 7
     groups:
@@ -27,7 +31,7 @@ updates:
       - /infra/app
       - /infra/bootstrap
     schedule:
-      interval: weekly
+      interval: monthly
     cooldown:
       default-days: 7
     groups:
