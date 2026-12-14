@@ -28,6 +28,7 @@ jobs:
           global-json-file: global.json
 
       - run: dotnet build
+      - run: dotnet format --no-restore --verify-no-changes
       - run: dotnet test --no-build
 
       - uses: hashicorp/setup-terraform@dfe3c3f87815947d99a8997f908cb6525fc44e9e # v4.0.1
@@ -41,6 +42,13 @@ jobs:
         working-directory: infra/app
         run: |
           terraform init -backend=false
+          terraform validate
+
+      # Only validated: bootstrap is planned and applied by hand.
+      - name: Validate infra/bootstrap
+        working-directory: infra/bootstrap
+        run: |
+          terraform init
           terraform validate
 
   plan:

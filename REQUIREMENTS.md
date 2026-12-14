@@ -36,8 +36,8 @@ Answer these first. Each "yes" adds a group from section 3.
 |---|---|---|---|---|
 | A1 | Build and tests pass on every pull request, and again before deploy | `main` deploys straight away | Proven | `pr.yml`, `deploy.yml` |
 | A2 | Failing checks block the merge | Otherwise A1 is only advice | Untested | `main` has no branch protection |
-| A3 | Code is linted and format-checked | Reviews can focus on behaviour | Partial | Terraform only. Nothing for C# |
-| A4 | Dependencies and images are scanned, and someone acts on the results | Most known vulnerabilities arrive in packages | Partial | ECR scans images on push, but nothing reads the results. Dependabot security updates are off |
+| A3 | Code is linted and format-checked | Reviews can focus on behaviour | Proven | `.editorconfig`, `Directory.Build.props`, `pr.yml` |
+| A4 | Dependencies and images are scanned, and someone acts on the results | Most known vulnerabilities arrive in packages | Partial | `dependabot.yml` proposes updates. ECR scans images on push, but nothing reads the results |
 | A5 | Secrets can't be committed unnoticed | A pushed secret has to be treated as leaked | Partial | GitHub secret scanning and push protection are on. They are repo settings, so each new repo needs checking |
 | A6 | Infrastructure changes are shown on the pull request | Reviewers see what will be changed or destroyed | Proven | `plan` job in `pr.yml` |
 
@@ -81,8 +81,8 @@ Answer these first. Each "yes" adds a group from section 3.
 | ID | Requirement | Why | Status | Reference, or what is missing |
 |---|---|---|---|---|
 | E1 | Logs are collected, with a set retention period | Needed to debug; unlimited logs cost money | Proven | `ecs.tf`, 14 days |
-| E2 | At least one alarm reaches a person when the app is down | Otherwise users are the monitoring | Untested | No alarms |
-| E3 | A budget alert is set | Catches surprises early | Untested | Not in Terraform |
+| E2 | At least one alarm reaches a person when the app is down | Otherwise users are the monitoring | Partial | `infra/app/alarms.tf`. Validated, never applied. Can't see DNS or certificate problems |
+| E3 | A budget alert is set | Catches surprises early | Partial | `infra/bootstrap/alerts.tf`. Validated, never applied |
 | E4 | The app refuses to start if required settings are missing | Fails during the deploy, not in front of a user | Proven | `Program.cs` |
 
 ## 3. Required if it applies
@@ -160,6 +160,7 @@ policy must change with it.
 | Port and health check path | `app_port`, `load_balancer.tf` |
 | Size and number of tasks | `ecs.tf` |
 | Secrets | SSM parameters, and `secrets` in `ecs.tf` |
+| Alert email and monthly budget | `terraform.tfvars` in `infra/bootstrap` |
 | AWS services used | Each new one needs permissions in `apply_role.tf`, and its secrets denied in `plan_role.tf` |
 
 ## 5. Setup order
@@ -168,7 +169,7 @@ Details are in the [README](README.md).
 
 1. Create the AWS account and a CLI sign-in for it.
 2. Create the GitHub repo. Turn on branch protection and secret scanning.
-3. Apply `infra/bootstrap` by hand, then **back up its state**.
+3. Apply `infra/bootstrap` by hand, **back up its state**, and click the link in the email AWS sends to confirm alerts.
 4. Create the app's secrets in SSM.
 5. Set the GitHub repository variables from the bootstrap outputs.
 6. Open a pull request, check the plan, and merge to deploy.

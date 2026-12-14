@@ -165,6 +165,24 @@ data "aws_iam_policy_document" "apply" {
     resources = ["arn:aws:logs:${var.region}:${var.aws_account_id}:log-group:/ecs/${var.project}-dev*"]
   }
 
+  statement {
+    sid       = "AlarmsDescribe"
+    actions   = ["cloudwatch:DescribeAlarms"]
+    resources = ["*"]
+  }
+
+  statement {
+    sid = "Alarms"
+    actions = [
+      "cloudwatch:DeleteAlarms",
+      "cloudwatch:ListTagsForResource",
+      "cloudwatch:PutMetricAlarm",
+      "cloudwatch:TagResource",
+      "cloudwatch:UntagResource",
+    ]
+    resources = ["arn:aws:cloudwatch:${var.region}:${var.aws_account_id}:alarm:${var.project}-dev*"]
+  }
+
   # Broader than production should be: it can give an app role any inline policy, so code merged to
   # main could grant itself more access through one. Production would add a permissions boundary.
   statement {

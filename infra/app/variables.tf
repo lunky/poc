@@ -34,7 +34,7 @@ variable "environment" {
 }
 
 locals {
-  # The pipeline's apply role may only manage IAM roles and log groups that start with this name.
+  # The pipeline's apply role may only manage IAM roles, log groups and alarms that start with this name.
   name     = "${var.project}-${var.environment}"
   app_port = 8080
 }
