@@ -1,0 +1,15 @@
+<Project>
+
+  <!-- Applies to every project in the repo. -->
+  <PropertyGroup>
+    <EnforceCodeStyleInBuild>true</EnforceCodeStyleInBuild>
+    <TreatWarningsAsErrors>true</TreatWarningsAsErrors>
+    <!-- Known-vulnerable packages stay warnings: a new advisory shouldn't block an unrelated deploy. -->
+    <WarningsNotAsErrors>$(WarningsNotAsErrors);NU1901;NU1902;NU1903;NU1904</WarningsNotAsErrors>
+    <!-- The compiler only reports unused usings (IDE0005) when it generates documentation.
+         CS1591 is "missing XML comment", which we don't want. -->
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+    <NoWarn>$(NoWarn);CS1591</NoWarn>
+  </PropertyGroup>
+
+</Project>

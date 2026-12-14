@@ -35,6 +35,17 @@ variable "parent_dns_profile" {
   default     = "default"
 }
 
+variable "alert_email" {
+  description = "Receives budget alerts and the site-down alarm. Set it in terraform.tfvars; never commit it."
+  type        = string
+}
+
+variable "monthly_budget_usd" {
+  description = "Monthly cost to warn about, for the whole account."
+  type        = number
+  default     = 75
+}
+
 variable "region" {
   type    = string
   default = "ca-central-1"

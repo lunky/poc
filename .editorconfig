@@ -1,0 +1,26 @@
+root = true
+
+[*]
+charset = utf-8
+insert_final_newline = true
+trim_trailing_whitespace = true
+indent_style = space
+indent_size = 4
+
+[*.{csproj,props,targets,slnx,json,yml,yaml,tf,tfvars,example}]
+indent_size = 2
+
+[*.md]
+trim_trailing_whitespace = false
+
+[*.cs]
+# Enforced by the build (EnforceCodeStyleInBuild) and by `dotnet format --verify-no-changes`.
+dotnet_sort_system_directives_first = true
+csharp_style_namespace_declarations = file_scoped:warning
+# Unused usings, then formatting.
+dotnet_diagnostic.IDE0005.severity = warning
+dotnet_diagnostic.IDE0055.severity = warning
+
+# EF Core writes these, so don't lint them.
+[**/Migrations/*.cs]
+generated_code = true

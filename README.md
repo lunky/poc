@@ -70,7 +70,8 @@ aws sso login --profile xlsx-sum-dev                   # add --use-device-code o
 ```
 
 `infra/bootstrap` creates what the pipeline needs before it can run: the Terraform state bucket, the ECR
-repository, GitHub's OIDC provider, the pipeline's plan and apply roles, and a DNS zone for the app's name.
+repository, GitHub's OIDC provider, the pipeline's plan and apply roles, a DNS zone for the app's name, and a
+monthly budget with email alerts.
 
 The app's name is a subdomain of a domain in another AWS account. Bootstrap adds one NS record there, using
 a second CLI profile (`default` unless you set `parent_dns_profile`). Nothing else in that account is touched.
@@ -85,6 +86,8 @@ terraform apply
 Its state is a **local file**, `infra/bootstrap/terraform.tfstate`, which git ignores. Keep it: without it,
 Terraform no longer knows about these resources and they would have to be imported or deleted by hand.
 
+AWS emails a link to `alert_email`. **Click it**, or the site-down alarm reaches nobody.
+
 Then create the app's credentials. They are kept out of Terraform and its state:
 
 ```bash
@@ -96,7 +99,7 @@ aws ssm put-parameter --region ca-central-1 --name /xlsx-sum/dev/auth/password-h
 
 ## Pipelines
 
-- **Pull request** (`.github/workflows/pr.yml`): builds, tests, checks the Terraform, then posts the
+- **Pull request** (`.github/workflows/pr.yml`): builds, lints, tests, checks the Terraform, then posts the
   `terraform plan` for `infra/app` as a comment. Pull requests from forks stop before the plan, because they
   get no AWS access.
 - **Merge to `main`** (`.github/workflows/deploy.yml`): tests, pushes an image tagged with the commit SHA, runs
@@ -153,5 +156,7 @@ terraform apply -var image_tag=$SHA
 - **Limits on decompressed workbook size.** Uploads are capped at 10 MB, but a hostile file could expand to much more in memory.
 - **More environments**, and per-PR preview environments.
 - **Private subnets and NAT**, autoscaling, multiple tasks, and a WAF.
-- **Monitoring and alerting** beyond CloudWatch logs.
+- **Monitoring and alerting** beyond CloudWatch logs, a budget alert and one alarm. The alarm watches for healthy tasks
+  behind the load balancer, so it can't see DNS or certificate problems. Neither alert has been applied yet: this
+  site was paused when they were added, so `infra/bootstrap` must be applied before the next deploy.
 - **Tighter least-privilege IAM** for the pipeline roles. Comments in `infra/bootstrap` mark where they are broader than production should be.
