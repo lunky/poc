@@ -35,7 +35,7 @@ Answer these first. Each "yes" adds a group from section 3.
 | ID | Requirement | Why | Status | Reference, or what is missing |
 |---|---|---|---|---|
 | A1 | Build and tests pass on every pull request, and again before deploy | `main` deploys straight away | Proven | `pr.yml`, `deploy.yml` |
-| A2 | Failing checks block the merge | Otherwise A1 is only advice | Partial | Branch protection on `main` requires `checks` and `plan`, including for admins, but has never had to block a failure. It is a repo setting, so each new repo needs it |
+| A2 | Failing checks block the merge | Otherwise A1 is only advice | Proven | Branch protection on `main` requires `checks` and `plan`, including for admins. It is a repo setting, so each new repo needs it |
 | A3 | Code is linted and format-checked | Reviews can focus on behaviour | Proven | `.editorconfig`, `Directory.Build.props`, `pr.yml` |
 | A4 | Dependencies and images are scanned, and someone acts on the results | Most known vulnerabilities arrive in packages | Partial | `dependabot.yml` proposes updates, and Dependabot alerts and security updates are on. Those two are repo settings, so each new repo needs them. ECR scans images on push, but nothing reads the results |
 | A5 | Secrets can't be committed unnoticed | A pushed secret has to be treated as leaked | Partial | GitHub secret scanning and push protection are on. They are repo settings, so each new repo needs checking |
