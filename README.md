@@ -103,7 +103,8 @@ aws ssm put-parameter --region ca-central-1 --name /xlsx-sum/dev/auth/password-h
   `terraform plan` for `infra/app` as a comment. Pull requests from forks stop before the plan, because they
   get no AWS access.
 - **Merge to `main`** (`.github/workflows/deploy.yml`): tests, pushes an image tagged with the commit SHA, runs
-  `terraform apply`, then checks that the new version is the one running.
+  `terraform apply`, then checks that the new version is the one running. It can also be run by hand from the
+  Actions tab, on `main` only, for example to bring back a paused site.
 
 Both sign in to AWS through OIDC, so no AWS keys are stored in GitHub. `infra/bootstrap` is never run by the
 pipeline. The workflows read these repository **variables**. None are secret, but in a public repo they show up
@@ -116,6 +117,19 @@ in workflow logs:
 | `AWS_PLAN_ROLE_ARN`, `AWS_APPLY_ROLE_ARN`, `ECR_REPOSITORY_URL` | Outputs of `infra/bootstrap` |
 | `TF_STATE_BUCKET` | The `state_bucket` output of `infra/bootstrap` |
 | `DOMAIN_NAME` | The app's address, without `https://` |
+
+## Going back to an earlier version
+
+If a release is wrong but running, undo it the same way it arrived:
+
+1. On GitHub, open the merged pull request and click **Revert**. That opens a new pull request.
+2. Wait for its checks, then merge it. The pipeline deploys the previous code as a new version.
+
+Tested in [sum-history](https://github.com/lunky/sum-history): about 8 minutes from clicking Revert to the fix being
+live. A version that **can't start** needs no action to keep the site up: ECS rolls back by itself and the pipeline
+fails. Revert it anyway, or the next merge deploys it again.
+
+A revert doesn't undo database changes, so with a database, migrations may only add things.
 
 ## Deploy by hand
 
