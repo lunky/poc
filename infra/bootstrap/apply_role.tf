@@ -78,6 +78,7 @@ data "aws_iam_policy_document" "apply" {
       "ec2:Describe*",
       "ec2:DetachInternetGateway",
       "ec2:DisassociateRouteTable",
+      "ec2:GetSecurityGroupsForVpc", # checked by CreateLoadBalancer
       "ec2:ModifySecurityGroupRules",
       "ec2:ModifySubnetAttribute",
       "ec2:ModifyVpcAttribute",
@@ -85,6 +86,7 @@ data "aws_iam_policy_document" "apply" {
       "ec2:ReplaceRouteTableAssociation",
       "ec2:RevokeSecurityGroupEgress",
       "ec2:RevokeSecurityGroupIngress",
+      "ec2:ValidateSecurityGroupQuotasForInterface", # checked by CreateLoadBalancer
     ]
     resources = ["*"]
 

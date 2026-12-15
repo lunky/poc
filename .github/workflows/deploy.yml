@@ -3,6 +3,7 @@ name: Deploy
 on:
   push:
     branches: [main]
+  workflow_dispatch: # brings a paused site back without a commit
 
 permissions:
   contents: read
@@ -19,6 +20,8 @@ env:
 
 jobs:
   deploy:
+    # A manual run can pick any branch. The apply role only trusts main, so stop early with a clear reason.
+    if: github.ref == 'refs/heads/main'
     runs-on: ubuntu-24.04
     timeout-minutes: 45
     env:

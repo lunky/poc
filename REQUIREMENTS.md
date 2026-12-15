@@ -49,9 +49,9 @@ Answer these first. Each "yes" adds a group from section 3.
 | B2 | Each image is tagged with its commit | You can tell exactly what is running | Proven | `IMAGE_TAG` in `deploy.yml` |
 | B3 | One deploy at a time, never cancelled midway | Interrupting `terraform apply` can leave things half-changed | Proven | `concurrency` in `deploy.yml` |
 | B4 | The app has a health check that needs no sign-in | The load balancer and the pipeline both use it | Proven | `/health`, `load_balancer.tf` |
-| B5 | The pipeline checks that the **new** version is the one running | After a rollback the old version still answers `/health` | Partial | Last step of `deploy.yml`. The failure path has never been exercised |
-| B6 | A version that won't start is rolled back automatically | Limits the damage of a bad release | Partial | Circuit breaker in `ecs.tf`. Never exercised |
-| B7 | There is a written, tested way to go back to an earlier version | Some bad releases start up fine | Untested | Likely method: revert the pull request |
+| B5 | The pipeline checks that the **new** version is the one running | After a rollback the old version still answers `/health` | Proven | Last step of `deploy.yml`. Failed as it should after a rollback, in sum-history |
+| B6 | A version that won't start is rolled back automatically | Limits the damage of a bad release | Proven | Circuit breaker in `ecs.tf`. Rolled back a version that crashed on startup, in sum-history; the site stayed up |
+| B7 | There is a written, tested way to go back to an earlier version | Some bad releases start up fine | Proven | README, "Going back to an earlier version". About 8 minutes, in sum-history |
 
 ### Access and secrets
 
@@ -81,13 +81,13 @@ Answer these first. Each "yes" adds a group from section 3.
 | ID | Requirement | Why | Status | Reference, or what is missing |
 |---|---|---|---|---|
 | E1 | Logs are collected, with a set retention period | Needed to debug; unlimited logs cost money | Proven | `ecs.tf`, 14 days |
-| E2 | At least one alarm reaches a person when the app is down | Otherwise users are the monitoring | Partial | `infra/app/alarms.tf`. Validated, never applied. Can't see DNS or certificate problems |
+| E2 | At least one alarm reaches a person when the app is down | Otherwise users are the monitoring | Proven | `infra/app/alarms.tf`. Emailed the owner when the app stopped, in sum-history, but after about 10 minutes, not 3. Can't see DNS or certificate problems |
 | E3 | A budget alert is set | Catches surprises early | Partial | `infra/bootstrap/alerts.tf`. Validated, never applied |
 | E4 | The app refuses to start if required settings are missing | Fails during the deploy, not in front of a user | Proven | `Program.cs` |
 
 ## 3. Required if it applies
 
-All **untested** unless noted: this app has no database, background work or production users.
+All **untested** unless noted: this app has no database, background work or production users. [sum-history](https://github.com/lunky/sum-history), built from this template with PostgreSQL on RDS, has working code for F1 (a migration step in `infra/app/migrations.tf` that stopped a deploy when a migration failed), F3 (a restore to a new instance was tested) and F5 (the app kept working through a managed password rotation).
 
 ### Database
 

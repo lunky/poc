@@ -28,6 +28,7 @@ resource "aws_cloudwatch_metric_alarm" "site_down" {
   alarm_actions = [local.alerts_topic_arn]
   ok_actions    = [local.alerts_topic_arn]
 
-  # The service waits until it is healthy, so a first deploy doesn't raise the alarm.
+  # Still goes off for about two minutes when the stack is first created: the metric has no history yet,
+  # and missing data counts as down.
   depends_on = [aws_ecs_service.app]
 }
