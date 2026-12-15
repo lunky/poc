@@ -5,6 +5,8 @@ environment, deployed by a pipeline from a GitHub PR? See [BRIEF.md](BRIEF.md) f
 
 The app is deliberately trivial: sign in, upload an `.xlsx` file, pick a column, get its sum.
 
+To start a new project from this template, see [NEW-PROJECT.md](NEW-PROJECT.md).
+
 ## Results
 
 How fast can we get from a problem statement to an app in a fresh AWS environment, deployed by a pipeline?

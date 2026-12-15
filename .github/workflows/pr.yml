@@ -51,6 +51,13 @@ jobs:
           terraform init
           terraform validate
 
+      - run: shellcheck scripts/*.sh
+
+      # Catches template changes that scripts/new-project.sh would get wrong: the copy must build, pass its tests,
+      # validate, and contain no trace of this template's name.
+      - name: Start a project from the template
+        run: scripts/new-project.sh new ci-check "$RUNNER_TEMP/ci-check" --verify
+
   plan:
     needs: checks
     # GitHub doesn't give pull requests from forks an OIDC token, so they can't sign in to AWS.
