@@ -78,7 +78,7 @@ subject_prefix() {
 cmd_new() {
   local name="${1:-}" dest="${2:-}" verify=false
   [ "${3:-}" = "--verify" ] && verify=true
-  [ -n "$name" ] && [ -n "$dest" ] || { usage; exit 1; }
+  if [ -z "$name" ] || [ -z "$dest" ]; then usage; exit 1; fi
 
   # Lowercase words joined by -, short enough for AWS's 32-character load balancer and target group names.
   [[ "$name" =~ ^[a-z][a-z0-9]*(-[a-z0-9]+)*$ ]] || die "the name must be lowercase letters and digits, words joined by -"
