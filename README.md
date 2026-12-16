@@ -7,6 +7,10 @@ The app is deliberately trivial: sign in, upload an `.xlsx` file, pick a column,
 
 To start a new project from this template, see [NEW-PROJECT.md](NEW-PROJECT.md).
 
+[sum-history](https://github.com/lunky/sum-history) is the second experiment, built from this template. It adds a
+database (PostgreSQL on RDS), migrations as their own deploy step, and a tested rollback, restore and password
+rotation. Copy from it for an app that needs a database.
+
 ## Results
 
 How fast can we get from a problem statement to an app in a fresh AWS environment, deployed by a pipeline?
