@@ -58,9 +58,14 @@ variable "project" {
 
 variable "github_subject_prefix" {
   description = <<-EOT
-    Start of the OIDC "sub" claim for the GitHub repo, including GitHub's immutable owner and repo IDs.
-    Look it up with: gh api repos/lunky/poc/actions/oidc/customization/sub
+    Start of the OIDC "sub" claim for the GitHub repo, including GitHub's immutable owner and repo IDs:
+    repo:<owner>@<owner id>/<repo>@<repo id>. No default, so a copy of this template can't trust the wrong repo.
+    scripts/new-project.sh tfvars looks it up.
   EOT
   type        = string
-  default     = "repo:lunky@1747884/poc@1494070049"
+
+  validation {
+    condition     = can(regex("^repo:[^@/]+@[0-9]+/[^@/]+@[0-9]+$", var.github_subject_prefix))
+    error_message = "Must look like repo:owner@123/name@456."
+  }
 }
